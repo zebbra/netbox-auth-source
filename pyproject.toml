@@ -1,6 +1,6 @@
 [project]
 name = "netbox-auth-source"
-version = "0.1.1"
+version = "0.2.0"
 description = "NetBox plugin that shows how users authenticate (local, LDAP, SSO, remote header) on users and tokens"
 readme = "README.md"
 authors = [{ name = "Stefan Grosser" }]
