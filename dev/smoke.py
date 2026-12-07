@@ -140,6 +140,16 @@ row = re.search(r'>gina</a>.*?</tr>', r.content.decode(), re.S).group(0)
 check(('orange', 'OIDC (proxy)') in badges(row), f'header login recorded with the label: {badges(row)}')
 AuthSource.objects.filter(user=gina).delete()
 
+# Local Password column on users and tokens
+r = su.get('/users/users/?per_page=100')
+body = r.content.decode()
+for name, local in (('alice', True), ('bob', False), ('gina', False)):
+    row = re.search(rf'>{name}</a>.*?</tr>', body, re.S).group(0)
+    mark = 'mdi-check-bold' in row if local else 'mdi-close-thick' in row
+    check(mark, f'users list {name}: local password {local}')
+r = su.get('/users/tokens/?per_page=100')
+check('Owner Local Password' in r.content.decode(), 'tokens list: owner local password column')
+
 # Management command
 out = io.StringIO()
 call_command('auth_sources', stdout=out)

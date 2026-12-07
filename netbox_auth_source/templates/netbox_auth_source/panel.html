@@ -13,10 +13,12 @@
       <th scope="row">Last backend</th>
       <td>{% if recorded %}<code>{{ recorded.backend }}</code> <span class="text-muted">{{ recorded.last_login|date:"Y-m-d H:i" }}</span>{% else %}{{ ''|placeholder }}{% endif %}</td>
     </tr>
+    {% if sso_configured or social %}
     <tr>
-      <th scope="row">SSO links</th>
+      <th scope="row" title="Accounts of NetBox's own SSO login (python-social-auth): provider and the user's id there">SSO account</th>
       <td>{% for s in social %}<code>{{ s.provider }}</code> {{ s.uid }}{% if not forloop.last %}<br>{% endif %}{% empty %}{{ ''|placeholder }}{% endfor %}</td>
     </tr>
+    {% endif %}
     <tr>
       <th scope="row">Local password</th>
       <td>{% if usable_password %}{% checkmark True %}{% else %}{% checkmark False %}{% endif %}</td>

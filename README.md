@@ -20,10 +20,13 @@ A light variant without the recording (no model, no migration) is on the branch
 
 ## What it shows
 
-- **Column *Auth Source*** on `/users/users/` (the user) and `/users/tokens/` (the token's owner),
-  shown by default; also in the CSV export of the current view.
+- **Columns *Auth Source* and *Local Password*** on `/users/users/` (the user) and `/users/tokens/`
+  (the token's owner), shown by default; also in the CSV export of the current view. *Local Password*
+  marks the accounts that can sign in around SSO.
 - **Panel *Authentication*** on the user and the token detail page: source, last backend with the
-  time, SSO links (provider and uid), whether the user has a local password.
+  time, whether the user has a local password, and the SSO accounts (provider and the user's id
+  there). SSO accounts exist only when NetBox does the SSO itself (python-social-auth); behind an
+  OIDC proxy (remote header) there are none and the row is hidden.
 - **Panel *API Tokens*** on the user detail page: the user's tokens (expiry, last used) with a link
   to all of them. Only tokens the viewer may see are listed.
 - `manage.py auth_sources` lists the users, `manage.py auth_sources --tokens` the tokens.

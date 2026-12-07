@@ -6,6 +6,12 @@ from .source import has_password
 from .tables import badge
 
 
+def _sso_configured():
+    from django.conf import settings
+
+    return any(b.startswith('social_core.') for b in settings.AUTHENTICATION_BACKENDS)
+
+
 def _context(user):
     from social_django.models import UserSocialAuth
 
@@ -17,6 +23,7 @@ def _context(user):
         'recorded': AuthSource.objects.filter(user=user).first(),
         'social': UserSocialAuth.objects.filter(user=user).order_by('provider'),
         'usable_password': has_password(user.password),
+        'sso_configured': _sso_configured(),
     }
 
 

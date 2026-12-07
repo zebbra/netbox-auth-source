@@ -1,13 +1,16 @@
 import django_tables2 as tables
 from django.utils.html import format_html
 
+from netbox.tables import columns
 from users.tables import TokenTable, UserTable
 from utilities.tables import register_table_column
 
 from .lookup import sources_for
+from .source import has_password
 
 COLUMN = 'auth_source'
-DERIVED = 'Derived (no login recorded): from the password and the SSO links'
+PASSWORD_COLUMN = 'local_password'
+DERIVED = 'Derived (no login recorded): from the password and the SSO accounts'
 
 
 def badge(source):
@@ -56,11 +59,34 @@ class AuthSourceColumn(tables.Column):
         return source.display if source else ''
 
 
+class LocalPasswordColumn(columns.BooleanColumn):
+    """Whether the row's user (or the token's owner) can sign in with a password stored in NetBox."""
+
+    def __init__(self, via_token=False, **kwargs):
+        kwargs.setdefault('verbose_name', 'Local Password')
+        kwargs.setdefault('orderable', False)
+        kwargs.setdefault('empty_values', ())
+        kwargs.setdefault('accessor', tables.A('pk'))
+        super().__init__(**kwargs)
+        self.via_token = via_token
+
+    def _has_password(self, record):
+        return has_password((record.user if self.via_token else record).password)
+
+    def render(self, record):
+        return super().render(self._has_password(record))
+
+    def value(self, record):
+        return str(self._has_password(record))
+
+
 def register_columns(default=True):
     register_table_column(AuthSourceColumn(), COLUMN, UserTable)
     register_table_column(AuthSourceColumn(via_token=True), COLUMN, TokenTable)
+    register_table_column(LocalPasswordColumn(), PASSWORD_COLUMN, UserTable)
+    register_table_column(LocalPasswordColumn(via_token=True, verbose_name='Owner Local Password'),
+                          PASSWORD_COLUMN, TokenTable)
     if default:
         for table in (UserTable, TokenTable):
-            columns = tuple(table.Meta.default_columns)
-            if COLUMN not in columns:
-                table.Meta.default_columns = (*columns, COLUMN)
+            defaults = tuple(table.Meta.default_columns)
+            table.Meta.default_columns = (*defaults, *(c for c in (COLUMN, PASSWORD_COLUMN) if c not in defaults))
