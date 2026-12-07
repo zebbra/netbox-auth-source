@@ -1,6 +1,6 @@
 import pytest
 
-from netbox_auth_source.source import HEADER, LDAP, LOCAL, OTHER, REMOTE, SSO, backend_kind, classify
+from netbox_auth_source.source import HEADER, LDAP, LOCAL, OTHER, REMOTE, SSO, backend_kind, classify, has_password
 
 LDAP_BACKEND = 'netbox.authentication.LDAPBackend'
 OIDC = 'social_core.backends.open_id_connect.OpenIdConnectAuth'
@@ -59,3 +59,33 @@ def test_derived_local():
 def test_derived_without_password(backends, header, kind, label):
     s = classify(usable_password=False, configured_backends=backends, header_enabled=header)
     assert (s.kind, s.label, s.exact) == (kind, label, False)
+
+
+@pytest.mark.parametrize('encoded, expected', [
+    ('pbkdf2_sha256$870000$salt$hash', True),
+    ('', False),  # remote header backend: get_or_create without a password
+    ('!abcdef', False),  # set_unusable_password (LDAP, SSO)
+    (None, False),
+])
+def test_has_password(encoded, expected):
+    assert has_password(encoded) is expected
+
+
+def test_derived_empty_password_is_header():
+    s = classify(usable_password=False, empty_password=True, configured_backends=[LDAP_BACKEND, PERM])
+    assert (s.kind, s.label, s.exact) == (HEADER, 'Remote header', False)
+
+
+def test_labels_for_recorded_backend():
+    labels = {HEADER_BACKEND: 'OIDC'}
+    s = classify(backend=HEADER_BACKEND, labels=labels)
+    assert (s.kind, s.label, s.exact, s.backend) == (HEADER, 'OIDC', True, HEADER_BACKEND)
+    assert classify(backend=PERM, labels=labels).label == 'Local'
+
+
+def test_labels_for_derived_source():
+    labels = {HEADER_BACKEND: 'OIDC'}
+    s = classify(usable_password=False, empty_password=True, configured_backends=[HEADER_BACKEND, PERM], labels=labels)
+    assert s.display == 'OIDC?'
+    s = classify(usable_password=False, configured_backends=[HEADER_BACKEND, PERM], header_enabled=True, labels=labels)
+    assert s.display == 'OIDC?'

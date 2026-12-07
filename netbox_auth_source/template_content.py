@@ -2,6 +2,7 @@ from netbox.plugins import PluginTemplateExtension
 
 from .lookup import source_for
 from .models import AuthSource
+from .source import has_password
 from .tables import badge
 
 
@@ -15,7 +16,7 @@ def _context(user):
         'source_badge': badge(source),
         'recorded': AuthSource.objects.filter(user=user).first(),
         'social': UserSocialAuth.objects.filter(user=user).order_by('provider'),
-        'usable_password': user.has_usable_password(),
+        'usable_password': has_password(user.password),
     }
 
 

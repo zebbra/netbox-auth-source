@@ -3,6 +3,21 @@
 NetBox plugin that shows how a user authenticates: local password, LDAP, SSO (OIDC and other
 social auth providers) or the remote header. NetBox itself stores no such field.
 
+## Why
+
+NetBox does not show how a user signs in. Most instances have SSO (OIDC directly, or a proxy that
+passes the user in a header) and, next to it, a few local accounts: break-glass admins, service
+accounts for API tokens.
+
+From the UI, nobody can tell which accounts can still sign in with a local password. We are blind to
+whether there is a way around SSO: a local account an admin created with a weak password, an SSO
+user someone gave a password, or a "system" user created for a token that nobody remembers. An audit
+today means reading the database.
+
+This plugin shows it on every user and token, and records how each user actually signed in last.
+A light variant without the recording (no model, no migration) is on the branch
+[`light`](https://github.com/zebbra/netbox-auth-source/tree/light).
+
 ## What it shows
 
 - **Column *Auth Source*** on `/users/users/` (the user) and `/users/tokens/` (the token's owner),
@@ -23,7 +38,9 @@ social auth providers) or the remote header. NetBox itself stores no such field.
    - `netbox.authentication.ObjectPermissionBackend` → **Local**
 2. **Derived** (shown with `?`, e.g. `LDAP?`) for users without a login since the plugin was installed:
    - a social auth link → **SSO (provider)?**
-   - a usable password → **Local?**
+   - a password → **Local?**
+   - an empty password → **Remote header?** (the remote header backend creates users without one;
+     Django still calls an empty password usable, this plugin does not)
    - no usable password: **LDAP?** if LDAP is configured, **Remote header?** if `REMOTE_AUTH_ENABLED`,
      **LDAP or header?** if both, otherwise **No password?** (e.g. an account created for tokens only)
 
@@ -44,6 +61,9 @@ PLUGINS = ["netbox_auth_source"]
 PLUGINS_CONFIG = {
     "netbox_auth_source": {
         "default_column": True,  # False: users add the column via "Configure Table"
+        # Labels per backend. An OIDC proxy in front of NetBox logs users in through the remote
+        # header backend: label it as what it is.
+        "backend_labels": {"netbox.authentication.RemoteUserBackend": "OIDC"},
     },
 }
 ```
@@ -63,4 +83,5 @@ uvx pytest tests         # classification, no NetBox needed
 
 The dev NetBox has LDAP and OIDC configured (not reachable) so that the derived sources appear. The
 seeded users cover every case: `alice` local, `bob` LDAP, `carol` SSO (all derived), `dave` LDAP and
-`erin` SSO recorded, `frank` an LDAP-like user who last logged in locally.
+`erin` SSO recorded, `frank` an LDAP-like user who last logged in locally, `gina` created by the
+remote header backend (labelled `OIDC (proxy)` in the dev config).

@@ -3,11 +3,11 @@ from collections import defaultdict
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.contrib.auth.hashers import is_password_usable
+from netbox.plugins import get_plugin_config
 from social_django.models import UserSocialAuth
 
 from .models import AuthSource
-from .source import classify
+from .source import classify, has_password
 
 
 def sources_for(user_ids):
@@ -22,13 +22,16 @@ def sources_for(user_ids):
     passwords = dict(get_user_model().objects.filter(pk__in=ids).values_list('pk', 'password'))
     backends = tuple(getattr(settings, 'AUTHENTICATION_BACKENDS', ()))
     header = bool(getattr(settings, 'REMOTE_AUTH_ENABLED', False))
+    labels = get_plugin_config('netbox_auth_source', 'backend_labels') or {}
     return {
         pk: classify(
             backend=recorded.get(pk, ''),
             providers=providers.get(pk, ()),
-            usable_password=is_password_usable(passwords.get(pk)),
+            usable_password=has_password(passwords.get(pk)),
+            empty_password=passwords.get(pk) == '',
             configured_backends=backends,
             header_enabled=header,
+            labels=labels,
         )
         for pk in ids
     }

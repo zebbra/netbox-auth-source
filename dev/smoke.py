@@ -36,6 +36,7 @@ check(AuthSource.objects.get(user__username='bob').backend == 'netbox.authentica
 
 expected = {
     'alice': 'Local?', 'bob': 'LDAP', 'carol': 'SSO (oidc)?', 'dave': 'LDAP', 'erin': 'SSO (oidc)', 'frank': 'Local',
+    'gina': 'OIDC (proxy)?',
 }
 
 # User list: one badge per user, default column without table config
@@ -128,6 +129,16 @@ rec = AuthSource.objects.filter(user__username='alice').first()
 check(r.status_code == 302 and rec and rec.backend.endswith('ObjectPermissionBackend'),
       f'form login records the local backend: {r.status_code} {rec}')
 AuthSource.objects.filter(user__username='alice').delete()
+
+# Header login (OIDC proxy): recorded, with the configured label, no local password
+gina = User.objects.get(username='gina')
+r = su.get(f'/users/users/{gina.pk}/')
+check('mdi-close-thick' in r.content.decode().split('Local password')[1][:300], 'empty password is no local password')
+Client().force_login(gina, backend='netbox.authentication.RemoteUserBackend')
+r = su.get('/users/users/?per_page=100')
+row = re.search(r'>gina</a>.*?</tr>', r.content.decode(), re.S).group(0)
+check(('orange', 'OIDC (proxy)') in badges(row), f'header login recorded with the label: {badges(row)}')
+AuthSource.objects.filter(user=gina).delete()
 
 # Management command
 out = io.StringIO()
