@@ -1,6 +1,6 @@
 from netbox.plugins import PluginConfig
 
-__version__ = '0.1.0'
+__version__ = '0.1.1'
 
 
 class AuthSourceConfig(PluginConfig):
@@ -14,6 +14,9 @@ class AuthSourceConfig(PluginConfig):
     default_settings = {
         # Show the column on /users/users/ and /users/tokens/ without configuring the table
         'default_column': True,
+        # Labels per backend, e.g. an OIDC proxy in front of NetBox that passes the user in a header:
+        # {'netbox.authentication.RemoteUserBackend': 'OIDC'}
+        'backend_labels': {},
     }
 
     def ready(self):

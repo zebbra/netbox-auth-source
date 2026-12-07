@@ -5,6 +5,7 @@
 #   recorded   dave   logged in via LDAP           -> "LDAP"
 #   recorded   erin   logged in via OIDC           -> "SSO (oidc)"
 #   recorded   frank  LDAP user with a password, last logged in locally -> "Local"
+#   header     gina   empty password, as the remote header backend creates users -> "OIDC (proxy)?"
 from django.utils import timezone
 from social_django.models import UserSocialAuth
 
@@ -23,12 +24,16 @@ USERS = {
     'dave': (None, None, LDAP),
     'erin': (None, 'erin@example.com', OIDC),
     'frank': ('frank', None, LOCAL),
+    'gina': ('', None, None),
 }
 
 User.objects.filter(username__in=USERS).delete()
 for name, (password, uid, backend) in USERS.items():
     user = User.objects.create_user(name, email=f'{name}@example.com', password=password,
                                     first_name=name.title())
+    if password == '':
+        user.password = ''  # RemoteUserBackend creates users with get_or_create: empty password
+        user.save()
     if uid:
         UserSocialAuth.objects.create(user=user, provider='oidc', uid=uid)
     if backend:
