@@ -6,20 +6,12 @@
       <td><a href="{{ auth_user.get_absolute_url }}">{{ auth_user }}</a></td>
     </tr>
     <tr>
-      <th scope="row">Source</th>
-      <td>{{ source_badge }}{% if not source.exact %} <span class="text-muted">derived, no login recorded yet</span>{% endif %}</td>
-    </tr>
-    <tr>
-      <th scope="row">Last backend</th>
-      <td>{% if recorded %}<code>{{ recorded.backend }}</code> <span class="text-muted">{{ recorded.last_login|date:"Y-m-d H:i" }}</span>{% else %}{{ ''|placeholder }}{% endif %}</td>
-    </tr>
-    <tr>
-      <th scope="row">SSO links</th>
-      <td>{% for s in social %}<code>{{ s.provider }}</code> {{ s.uid }}{% if not forloop.last %}<br>{% endif %}{% empty %}{{ ''|placeholder }}{% endfor %}</td>
-    </tr>
-    <tr>
       <th scope="row">Local password</th>
       <td>{% if usable_password %}{% checkmark True %}{% else %}{% checkmark False %}{% endif %}</td>
+    </tr>
+    <tr>
+      <th scope="row">SSO</th>
+      <td>{% for s in social %}<code>{{ s.provider }}</code> {{ s.uid }}{% if not forloop.last %}<br>{% endif %}{% empty %}{{ ''|placeholder }}{% endfor %}</td>
     </tr>
   </table>
 </div>

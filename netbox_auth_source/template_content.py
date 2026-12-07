@@ -1,21 +1,16 @@
 from netbox.plugins import PluginTemplateExtension
 
-from .lookup import source_for
-from .models import AuthSource
-from .tables import badge
+from .tables import has_password, sso_providers
 
 
 def _context(user):
     from social_django.models import UserSocialAuth
 
-    source = source_for(user)
     return {
         'auth_user': user,
-        'source': source,
-        'source_badge': badge(source),
-        'recorded': AuthSource.objects.filter(user=user).first(),
+        'usable_password': has_password(user.password),
+        'providers': sso_providers([user.pk]).get(user.pk, []),
         'social': UserSocialAuth.objects.filter(user=user).order_by('provider'),
-        'usable_password': user.has_usable_password(),
     }
 
 

@@ -4,7 +4,7 @@ PLUGINS_CONFIG = {
     "netbox_auth_source": {"default_column": True},
 }
 
-# LDAP and OIDC configured (not reachable here) so that the derived sources are "LDAP?" and "SSO?".
+# LDAP and OIDC configured (not reachable here), as on a real instance.
 # Local logins still work through ObjectPermissionBackend, which NetBox appends.
 REMOTE_AUTH_BACKEND = [
     "netbox.authentication.LDAPBackend",

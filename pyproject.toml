@@ -15,9 +15,6 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 packages = [
     "netbox_auth_source",
-    "netbox_auth_source.migrations",
-    "netbox_auth_source.management",
-    "netbox_auth_source.management.commands",
 ]
 
 [tool.setuptools.package-data]
