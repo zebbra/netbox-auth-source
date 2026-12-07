@@ -9,6 +9,8 @@ social auth providers) or the remote header. NetBox itself stores no such field.
   shown by default; also in the CSV export of the current view.
 - **Panel *Authentication*** on the user and the token detail page: source, last backend with the
   time, SSO links (provider and uid), whether the user has a local password.
+- **Panel *API Tokens*** on the user detail page: the user's tokens (expiry, last used) with a link
+  to all of them. Only tokens the viewer may see are listed.
 - `manage.py auth_sources` lists the users, `manage.py auth_sources --tokens` the tokens.
 
 ## How the source is determined

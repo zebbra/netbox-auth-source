@@ -1,0 +1,18 @@
+{% load render_table from django_tables2 %}
+<div class="card">
+  <h2 class="card-header">
+    API Tokens
+    <div class="card-actions">
+      <a href="{% url 'users:token_list' %}?user_id={{ auth_user.pk }}" class="btn btn-ghost-primary btn-sm">
+        <i class="mdi mdi-arrow-right-thick" aria-hidden="true"></i> View All
+      </a>
+    </div>
+  </h2>
+  {% if tokens_table.rows %}
+    <div class="table-responsive">
+      {% render_table tokens_table 'inc/table.html' %}
+    </div>
+  {% else %}
+    <div class="card-body text-muted">None</div>
+  {% endif %}
+</div>

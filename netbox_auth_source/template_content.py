@@ -19,11 +19,31 @@ def _context(user):
     }
 
 
+TOKEN_COLUMNS = ('token', 'description', 'enabled', 'write_enabled', 'expires', 'last_used', 'actions')
+
+
+def _tokens_table(user, request):
+    from users.models import Token
+    from users.tables import TokenTable
+
+    tokens = Token.objects.restrict(request.user, 'view').filter(user=user).order_by('-created')
+    table = TokenTable(tokens, orderable=False)
+    table._set_columns(TOKEN_COLUMNS)
+    return table
+
+
 class UserAuthSource(PluginTemplateExtension):
     models = ['users.user']
 
     def right_page(self):
-        return self.render('netbox_auth_source/panel.html', extra_context=_context(self.context['object']))
+        user = self.context['object']
+        html = self.render('netbox_auth_source/panel.html', extra_context=_context(user))
+        request = self.context['request']
+        if request.user.has_perm('users.view_token'):
+            html += self.render('netbox_auth_source/tokens.html', extra_context={
+                'auth_user': user, 'tokens_table': _tokens_table(user, request),
+            })
+        return html
 
 
 class TokenAuthSource(PluginTemplateExtension):

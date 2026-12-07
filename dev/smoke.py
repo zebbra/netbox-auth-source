@@ -77,6 +77,29 @@ token = Token.objects.filter(user=carol).first()
 r = su.get(f'/users/tokens/{token.pk}/')
 check(r.status_code == 200 and 'SSO (oidc)?' in r.content.decode(), 'token detail panel shows the owner')
 
+# Token list on the user page, only the user's own tokens
+r = su.get(f'/users/users/{carol.pk}/')
+body = r.content.decode()
+carol_tokens = list(Token.objects.filter(user=carol))
+other = Token.objects.exclude(user=carol).first()
+check('API Tokens' in body and all(f'/users/tokens/{t.pk}/' in body for t in carol_tokens)
+      and f'/users/tokens/{other.pk}/' not in body, 'user page lists their tokens')
+check(f'/users/tokens/?user_id={carol.pk}' in body, 'user page links to all their tokens')
+r = Client()
+viewer = User.objects.get_or_create(username='smoke-viewer')[0]
+from users.models import ObjectPermission
+from core.models import ObjectType
+perm = ObjectPermission.objects.get_or_create(name='smoke view users', defaults={'actions': ['view']})[0]
+perm.object_types.set([ObjectType.objects.get_for_model(User)])
+perm.users.set([viewer])
+r.force_login(viewer, backend='netbox.authentication.ObjectPermissionBackend')
+resp = r.get(f'/users/users/{carol.pk}/')
+# NetBox lets every user view their own tokens only: no token of carol may show up
+check(resp.status_code == 200 and not any(f'/users/tokens/{t.pk}/' in resp.content.decode() for t in carol_tokens),
+      f'other users only see tokens they may view: {resp.status_code}')
+perm.delete()
+viewer.delete()
+
 # Export of the current view includes the label
 r = su.get('/users/users/?export=table')
 check(r.status_code == 200 and 'SSO (oidc)?' in r.content.decode(), 'CSV export has the label')
