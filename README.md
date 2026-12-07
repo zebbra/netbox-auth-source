@@ -39,7 +39,7 @@ A light variant without the recording (no model, no migration) is on the branch
    - `social_core.backends.…` → **SSO (provider)**
    - `netbox.authentication.RemoteUserBackend` → **Remote header**
    - `netbox.authentication.ObjectPermissionBackend` → **Local**
-2. **Derived** (shown with `?`, e.g. `LDAP?`) for users without a login since the plugin was installed:
+2. **Derived** (shown with `?` and a light badge, e.g. `LDAP?`) for users without a login since the plugin was installed:
    - a social auth link → **SSO (provider)?**
    - a password → **Local?**
    - an empty password → **Remote header?** (the remote header backend creates users without one;

@@ -89,3 +89,9 @@ def test_labels_for_derived_source():
     assert s.display == 'OIDC?'
     s = classify(usable_password=False, configured_backends=[HEADER_BACKEND, PERM], header_enabled=True, labels=labels)
     assert s.display == 'OIDC?'
+
+
+def test_css_light_when_derived():
+    assert classify(backend=LDAP_BACKEND).css == 'text-bg-purple'
+    assert classify(usable_password=True).css == 'bg-blue-lt'
+    assert classify(usable_password=False).css == 'bg-secondary-lt'  # gray has no light variant

@@ -17,7 +17,7 @@ def badge(source):
     if source is None:
         return '—'
     title = source.backend if source.exact else DERIVED
-    return format_html('<span class="badge text-bg-{}" title="{}">{}</span>', source.color, title, source.display)
+    return format_html('<span class="badge {}" title="{}">{}</span>', source.css, title, source.display)
 
 
 class AuthSourceColumn(tables.Column):

@@ -28,6 +28,13 @@ class Source:
         return COLORS.get(self.kind, 'gray')
 
     @property
+    def css(self):
+        """Badge classes: solid when recorded, light (Tabler "-lt") when derived."""
+        if self.exact:
+            return f'text-bg-{self.color}'
+        return f"bg-{'secondary' if self.color == 'gray' else self.color}-lt"
+
+    @property
     def display(self):
         return self.label if self.exact else f'{self.label}?'
 

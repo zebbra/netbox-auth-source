@@ -20,7 +20,9 @@ def check(cond, msg):
 
 
 def badges(html):
-    return re.findall(r'class="badge text-bg-(\w+)" title="[^"]*">([^<]+)<', html)
+    # (color, label); derived ones have the light classes, e.g. bg-blue-lt
+    return [(c1 or c2, label) for c1, c2, label in
+            re.findall(r'class="badge (?:text-bg-(\w+)|bg-(\w+)-lt)" title="[^"]*">([^<]+)<', html)]
 
 
 admin = User.objects.get(username='admin')
@@ -149,6 +151,12 @@ for name, local in (('alice', True), ('bob', False), ('gina', False)):
     check(mark, f'users list {name}: local password {local}')
 r = su.get('/users/tokens/?per_page=100')
 check('Owner Local Password' in r.content.decode(), 'tokens list: owner local password column')
+
+# Derived badges are light, recorded ones solid
+r = su.get('/users/users/?per_page=100')
+body = r.content.decode()
+check('class="badge bg-blue-lt"' in re.search(r'>alice</a>.*?</tr>', body, re.S).group(0), 'derived badge is light')
+check('class="badge text-bg-purple"' in re.search(r'>dave</a>.*?</tr>', body, re.S).group(0), 'recorded badge is solid')
 
 # Management command
 out = io.StringIO()
