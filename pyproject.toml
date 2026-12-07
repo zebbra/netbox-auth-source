@@ -1,0 +1,27 @@
+[project]
+name = "netbox-auth-source"
+version = "0.1.0"
+description = "NetBox plugin that shows how users authenticate (local, LDAP, SSO, remote header) on users and tokens"
+readme = "README.md"
+authors = [{ name = "Stefan Grosser" }]
+requires-python = ">=3.12"
+license = "MIT"
+classifiers = ["Framework :: Django", "Programming Language :: Python :: 3"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = [
+    "netbox_auth_source",
+    "netbox_auth_source.migrations",
+    "netbox_auth_source.management",
+    "netbox_auth_source.management.commands",
+]
+
+[tool.setuptools.package-data]
+netbox_auth_source = ["templates/netbox_auth_source/*.html"]
+
+[project.urls]
+Repository = "https://github.com/zebbra/netbox-auth-source"

@@ -1,0 +1,117 @@
+# End to end in NetBox: recording on login, columns, detail panels, export and the command.
+#   docker compose exec netbox sh -c "/opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py shell < /demo/smoke.py"
+import io
+import re
+
+from django.core.management import call_command
+from django.test import Client
+
+from netbox_auth_source.models import AuthSource
+from users.models import Token, User
+
+failed = False
+
+
+def check(cond, msg):
+    global failed
+    print(('ok   ' if cond else 'FAIL ') + msg)
+    if not cond:
+        failed = True
+
+
+def badges(html):
+    return re.findall(r'class="badge text-bg-(\w+)" title="[^"]*">([^<]+)<', html)
+
+
+admin = User.objects.get(username='admin')
+su = Client()
+su.force_login(admin, backend='netbox.authentication.ObjectPermissionBackend')
+check(AuthSource.objects.get(user=admin).backend.endswith('ObjectPermissionBackend'), 'login records the backend')
+
+# Login via LDAP records LDAP for bob (was derived "LDAP?")
+AuthSource.objects.filter(user__username='bob').delete()
+Client().force_login(User.objects.get(username='bob'), backend='netbox.authentication.LDAPBackend')
+check(AuthSource.objects.get(user__username='bob').backend == 'netbox.authentication.LDAPBackend',
+      'LDAP login recorded for bob')
+
+expected = {
+    'alice': 'Local?', 'bob': 'LDAP', 'carol': 'SSO (oidc)?', 'dave': 'LDAP', 'erin': 'SSO (oidc)', 'frank': 'Local',
+}
+
+# User list: one badge per user, default column without table config
+r = su.get('/users/users/?per_page=100')
+body = r.content.decode()
+check(r.status_code == 200 and 'Auth Source' in body, f'/users/users/ has the column: {r.status_code}')
+for name, label in expected.items():
+    row = re.search(rf'>{name}</a>.*?</tr>', body, re.S)
+    got = badges(row.group(0)) if row else []
+    check(any(b[1] == label for b in got), f'users list {name}: {label} (got {got})')
+
+# Token list: owner's source
+r = su.get('/users/tokens/?per_page=100')
+body = r.content.decode()
+check(r.status_code == 200 and 'Auth Source' in body, f'/users/tokens/ has the column: {r.status_code}')
+got = [b[1] for b in badges(body)]
+for label in expected.values():
+    check(label in got, f'tokens list shows {label}')
+
+# Few queries regardless of the number of rows
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+
+with CaptureQueriesContext(connection) as q:
+    su.get('/users/users/?per_page=100')
+n = sum('netbox_auth_source' in x['sql'] or 'social_auth_usersocialauth' in x['sql'] for x in q.captured_queries)
+check(n <= 2, f'users list: {n} lookup queries for the column')
+
+# Detail pages: panel
+dave = User.objects.get(username='dave')
+r = su.get(f'/users/users/{dave.pk}/')
+body = r.content.decode()
+check(r.status_code == 200 and 'Authentication' in body and 'LDAPBackend' in body, 'user detail panel')
+carol = User.objects.get(username='carol')
+r = su.get(f'/users/users/{carol.pk}/')
+body = r.content.decode()
+check('carol@example.com' in body and 'derived' in body, 'user detail panel: SSO link, derived')
+token = Token.objects.filter(user=carol).first()
+r = su.get(f'/users/tokens/{token.pk}/')
+check(r.status_code == 200 and 'SSO (oidc)?' in r.content.decode(), 'token detail panel shows the owner')
+
+# Export of the current view includes the label
+r = su.get('/users/users/?export=table')
+check(r.status_code == 200 and 'SSO (oidc)?' in r.content.decode(), 'CSV export has the label')
+
+# A user with their own column config still works (column off)
+frank = User.objects.get(username='frank')
+frank.is_staff = frank.is_superuser = True
+frank.save()
+frank.config.set('tables.UserTable.columns', ['username', 'email'], commit=True)
+c = Client()
+c.force_login(frank)
+r = c.get('/users/users/')
+# (the column name is still listed in the table config dialog)
+check(r.status_code == 200 and not badges(r.content.decode()), 'own table config without the column')
+r = c.get('/users/users/?include_columns=auth_source')
+check(r.status_code == 200 and badges(r.content.decode()), 'include_columns=auth_source')
+frank.is_staff = frank.is_superuser = False
+frank.save()
+frank.config.clear('tables.UserTable.columns', commit=True)
+AuthSource.objects.filter(user=frank).update(backend='netbox.authentication.ObjectPermissionBackend')
+
+# A real password login through the login form (LDAP is tried first and fails here)
+AuthSource.objects.filter(user__username='alice').delete()
+r = Client().post('/login/', {'username': 'alice', 'password': 'alice'})
+rec = AuthSource.objects.filter(user__username='alice').first()
+check(r.status_code == 302 and rec and rec.backend.endswith('ObjectPermissionBackend'),
+      f'form login records the local backend: {r.status_code} {rec}')
+AuthSource.objects.filter(user__username='alice').delete()
+
+# Management command
+out = io.StringIO()
+call_command('auth_sources', stdout=out)
+check('SSO (oidc)?' in out.getvalue() and 'dave' in out.getvalue(), 'auth_sources command')
+out = io.StringIO()
+call_command('auth_sources', '--tokens', stdout=out)
+check('carol automation' in out.getvalue(), 'auth_sources --tokens')
+
+print('SMOKE FAILED' if failed else 'SMOKE OK')
