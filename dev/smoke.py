@@ -53,7 +53,7 @@ for name, label in expected.items():
 # Token list: owner's source
 r = su.get('/users/tokens/?per_page=100')
 body = r.content.decode()
-check(r.status_code == 200 and 'Auth Source' in body, f'/users/tokens/ has the column: {r.status_code}')
+check(r.status_code == 200 and 'Owner Auth Source' in body, f'/users/tokens/ has the column: {r.status_code}')
 got = [b[1] for b in badges(body)]
 for label in expected.values():
     check(label in got, f'tokens list shows {label}')

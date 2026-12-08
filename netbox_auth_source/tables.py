@@ -82,7 +82,7 @@ class LocalPasswordColumn(columns.BooleanColumn):
 
 def register_columns(default=True):
     register_table_column(AuthSourceColumn(), COLUMN, UserTable)
-    register_table_column(AuthSourceColumn(via_token=True), COLUMN, TokenTable)
+    register_table_column(AuthSourceColumn(via_token=True, verbose_name='Owner Auth Source'), COLUMN, TokenTable)
     register_table_column(LocalPasswordColumn(), PASSWORD_COLUMN, UserTable)
     register_table_column(LocalPasswordColumn(via_token=True, verbose_name='Owner Local Password'),
                           PASSWORD_COLUMN, TokenTable)

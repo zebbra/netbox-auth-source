@@ -20,8 +20,11 @@ A light variant without the recording (no model, no migration) is on the branch
 
 ## What it shows
 
-- **Columns *Auth Source* and *Local Password*** on `/users/users/` (the user) and `/users/tokens/`
-  (the token's owner), shown by default; also in the CSV export of the current view. *Local Password*
+- **Columns *Auth Source* and *Local Password*** on `/users/users/`, *Owner Auth Source* and *Owner
+  Local Password* on `/users/tokens/`, shown by default; also in the CSV export of the current view.
+  A token itself always authenticates against NetBox: the owner's source tells whose access it
+  carries, e.g. an SSO user's token keeps working after the user is disabled in the identity
+  provider, as long as the NetBox user is active. *Local Password*
   marks the accounts that can sign in around SSO.
 - **Panel *Authentication*** on the user and the token detail page: source, last backend with the
   time, whether the user has a local password, and the SSO accounts (provider and the user's id
