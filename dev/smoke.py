@@ -166,4 +166,17 @@ out = io.StringIO()
 call_command('auth_sources', '--tokens', stdout=out)
 check('carol automation' in out.getvalue(), 'auth_sources --tokens')
 
+# Local Password sorts: without a password first, then with one
+def order_of(body, names):
+    pos = {n: body.find(f'>{n}</a>') for n in names}
+    return sorted(names, key=pos.get)
+
+for url in ('/users/users/?per_page=100&sort=local_password', '/users/tokens/?per_page=100&sort=local_password'):
+    r = su.get(url)
+    got = order_of(r.content.decode(), ['alice', 'bob', 'frank', 'gina'])
+    check(r.status_code == 200 and got[-2:] == ['alice', 'frank'], f'{url.split("?")[0]} sorts by local password: {got}')
+r = su.get('/users/users/?per_page=100&sort=-local_password')
+got = order_of(r.content.decode(), ['alice', 'bob', 'frank', 'gina'])
+check(got[:2] == ['alice', 'frank'], f'descending: local passwords first: {got}')
+
 print('SMOKE FAILED' if failed else 'SMOKE OK')

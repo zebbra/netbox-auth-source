@@ -1,4 +1,5 @@
 import django_tables2 as tables
+from django.db.models import BooleanField, Case, Q, Value, When
 from django.utils.html import format_html
 
 from netbox.tables import columns
@@ -59,12 +60,22 @@ class AuthSourceColumn(tables.Column):
         return source.display if source else ''
 
 
+def order_by_password(queryset, is_descending, prefix=''):
+    """Sort by has_password() in the database: empty and unusable ('!...') passwords count as none."""
+    pw = f'{prefix}password'
+    no_password = Q(**{pw: ''}) | Q(**{f'{pw}__startswith': '!'})
+    queryset = queryset.annotate(
+        _local_password=Case(When(no_password, then=Value(False)), default=Value(True), output_field=BooleanField())
+    ).order_by(f"{'-' if is_descending else ''}_local_password", f'{prefix}username')
+    return queryset, True
+
+
 class LocalPasswordColumn(columns.BooleanColumn):
     """Whether the row's user (or the token's owner) can sign in with a password stored in NetBox."""
 
     def __init__(self, via_token=False, **kwargs):
         kwargs.setdefault('verbose_name', 'Local Password')
-        kwargs.setdefault('orderable', False)
+        kwargs.setdefault('orderable', True)
         kwargs.setdefault('empty_values', ())
         kwargs.setdefault('accessor', tables.A('pk'))
         super().__init__(**kwargs)
@@ -75,6 +86,9 @@ class LocalPasswordColumn(columns.BooleanColumn):
 
     def render(self, record):
         return super().render(self._has_password(record))
+
+    def order(self, queryset, is_descending):
+        return order_by_password(queryset, is_descending, 'user__' if self.via_token else '')
 
     def value(self, record):
         return str(self._has_password(record))

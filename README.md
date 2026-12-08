@@ -25,7 +25,7 @@ A light variant without the recording (no model, no migration) is on the branch
   A token itself always authenticates against NetBox: the owner's source tells whose access it
   carries, e.g. an SSO user's token keeps working after the user is disabled in the identity
   provider, as long as the NetBox user is active. *Local Password*
-  marks the accounts that can sign in around SSO.
+  marks the accounts that can sign in around SSO; sort by it to get them on top.
 - **Panel *Authentication*** on the user and the token detail page: source, last backend with the
   time, whether the user has a local password, and the SSO accounts (provider and the user's id
   there). SSO accounts exist only when NetBox does the SSO itself (python-social-auth); behind an
