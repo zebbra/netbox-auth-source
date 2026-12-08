@@ -179,4 +179,10 @@ r = su.get('/users/users/?per_page=100&sort=-local_password')
 got = order_of(r.content.decode(), ['alice', 'bob', 'frank', 'gina'])
 check(got[:2] == ['alice', 'frank'], f'descending: local passwords first: {got}')
 
+# Plugin page shows URL and license (NetBox fills them only from its online catalog)
+r = su.get('/core/plugins/netbox_auth_source/')
+body = r.content.decode()
+check(r.status_code == 200 and 'https://github.com/zebbra/netbox-auth-source' in body and '>MIT<' in body,
+      f'plugin page has URL and license: {r.status_code}')
+
 print('SMOKE FAILED' if failed else 'SMOKE OK')

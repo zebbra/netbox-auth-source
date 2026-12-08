@@ -1,6 +1,6 @@
 from netbox.plugins import PluginConfig
 
-__version__ = '0.2.4'
+__version__ = '0.2.5'
 
 
 class AuthSourceConfig(PluginConfig):
@@ -25,6 +25,10 @@ class AuthSourceConfig(PluginConfig):
         from .tables import register_columns
 
         register_columns(self.default_column_enabled())
+
+        from .metadata import register
+
+        register()
 
     @staticmethod
     def default_column_enabled():
