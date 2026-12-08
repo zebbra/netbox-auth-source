@@ -74,6 +74,18 @@ PLUGINS_CONFIG = {
 Users with their own column configuration for the table have to add *Auth Source* themselves
 (or open the list with `?include_columns=auth_source`).
 
+## Uninstall
+
+Drop the table before removing the plugin, otherwise it stays behind with a foreign key to the
+users and deleting a user fails:
+
+```
+manage.py migrate netbox_auth_source zero
+```
+
+Then remove it from `PLUGINS` and uninstall the package. The recorded logins are gone after that;
+nothing else in NetBox is touched.
+
 ## Development
 
 ```
